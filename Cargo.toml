@@ -1,0 +1,6 @@
+[package]
+name = "alessaformat"
+
+[lib]
+name = "alessaformat"
+crate-type = ["dylib"]
