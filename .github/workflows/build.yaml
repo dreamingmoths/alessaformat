@@ -1,0 +1,51 @@
+name: build
+
+permissions:
+  contents: write
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - '*'
+
+jobs:
+  build:
+    runs-on: ${{ matrix.TARGET.OS }}
+    strategy:
+      fail-fast: false
+      matrix:
+        TARGET:
+          - {
+              OS: 'ubuntu-latest',
+              ARTIFACT_NAME: 'libalessaformat.so'
+            }
+          - {
+              OS: 'macos-latest',
+              ARTIFACT_NAME: 'libalessaformat.dylib'
+            }
+
+    steps:
+    - name: install dependencies
+      run: curl https://sh.rustup.rs -sSf | sh -s -- -y
+
+    - name: clone alessaformat
+      uses: actions/checkout@main
+      with:
+        repository: dreamingmoths/alessaformat
+
+    - name: build alessastruct
+      run: cargo build --profile release
+
+    - name: upload artifact
+      uses: actions/upload-artifact@v7.0.2
+      with:
+        name: ${{ matrix.TARGET.ARTIFACT_NAME }}
+        path: target/release/${{ matrix.TARGET.ARTIFACT_NAME }}
+
+    - name: release artifact
+      uses: softprops/action-gh-release@v3.0.4
+      if: github.ref_type == 'tag'
+      with:
+        files: target/release/${{ matrix.TARGET.ARTIFACT_NAME }}
+        draft: true
